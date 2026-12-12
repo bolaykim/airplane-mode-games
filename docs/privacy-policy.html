@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — Airplane Mode Games</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #060a14;
+            --card: #111a2e;
+            --border: rgba(255, 255, 255, 0.10);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #f59e0b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            padding: 32px 18px 64px;
+        }
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px 28px;
+        }
+        h1 {
+            margin: 0 0 6px;
+            font-size: 1.9rem;
+            letter-spacing: -0.02em;
+        }
+        .meta {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-bottom: 24px;
+        }
+        h2 {
+            margin-top: 26px;
+            margin-bottom: 8px;
+            font-size: 1.15rem;
+            color: var(--accent);
+        }
+        p, li {
+            color: #e2e8f0;
+            font-size: 0.98rem;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        code {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        .footer {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+    </style>
+</head>
+<body>
+<main class="container">
+    <h1>Privacy Policy</h1>
+    <div class="meta">
+        <strong>App:</strong> Airplane Mode Games (<code>com.airplanemodegames_v1</code>)<br />
+        <strong>Effective Date:</strong> December 12, 2026
+    </div>
+
+    <p>
+        <strong>Airplane Mode Games</strong> is an offline collection of classic board, card, and puzzle games
+        (Okey, Tavla, Dirty Seven, Minesweeper, Sudoku, and Battleship) designed to work without an internet connection.
+        Your privacy is important to us: this app does <strong>not</strong> collect, transmit, sell, or share any personal data.
+    </p>
+
+    <h2>1. Information We Collect</h2>
+    <p>
+        We do <strong>not</strong> collect any personal information, usage analytics, crash telemetry, advertising identifiers,
+        or account credentials. The app does not request internet access (<code>android.permission.INTERNET</code> is not declared)
+        and contains no third-party analytics or advertising SDKs.
+    </p>
+
+    <h2>2. Local On-Device Storage</h2>
+    <p>
+        The app stores your selected display language locally on your device using Android <code>SharedPreferences</code>.
+        This preference never leaves your device and is automatically removed if you uninstall the app or clear its storage.
+    </p>
+
+    <h2>3. Bluetooth &amp; Nearby Multiplayer Permissions</h2>
+    <p>
+        Optional nearby multiplayer matches use direct device-to-device Bluetooth Classic connections. Depending on your
+        Android version, the app may request:
+    </p>
+    <ul>
+        <li>
+            <strong>Android 12 and newer:</strong> <code>BLUETOOTH_SCAN</code> (with <code>neverForLocation</code>),
+            <code>BLUETOOTH_CONNECT</code>, and <code>BLUETOOTH_ADVERTISE</code> strictly to discover nearby players
+            and exchange live game moves between participating devices.
+        </li>
+        <li>
+            <strong>Android 8.0 – 11:</strong> <code>BLUETOOTH</code>, <code>BLUETOOTH_ADMIN</code>,
+            <code>ACCESS_COARSE_LOCATION</code>, and <code>ACCESS_FINE_LOCATION</code> (capped at Android 11 via
+            <code>maxSdkVersion="30"</code>), which Android requires solely to scan for nearby Bluetooth devices.
+            We never read, store, or transmit your GPS or geographic location.
+        </li>
+    </ul>
+    <p>
+        Any player display name you enter in a game lobby is shared only directly over Bluetooth with the nearby peer(s)
+        you choose to play with during that session and is never sent to any remote server.
+    </p>
+
+    <h2>4. Data Sharing &amp; Third Parties</h2>
+    <p>
+        We do not share any user or device data with third parties. Because the app operates completely offline with no backend
+        servers, no data is ever transmitted to us or to external services.
+    </p>
+
+    <h2>5. Children's Privacy</h2>
+    <p>
+        Airplane Mode Games does not knowingly collect any personal information from anyone, including children under 13
+        (or the applicable age of digital consent in your jurisdiction).
+    </p>
+
+    <h2>6. Changes to This Privacy Policy</h2>
+    <p>
+        If we update this Privacy Policy in a future release, the updated version will be posted on this page with a revised
+        effective date.
+    </p>
+
+    <h2>7. Contact</h2>
+    <p>
+        If you have any questions about this Privacy Policy, you can contact the developer via the email address listed
+        on the Airplane Mode Games Google Play Store listing.
+    </p>
+
+    <div class="footer">
+        &copy; 2026 Airplane Mode Games. All rights reserved.
+    </div>
+</main>
+</body>
+</html>

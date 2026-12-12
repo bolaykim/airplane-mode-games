@@ -1,0 +1,26 @@
+# Keystores & local signing/SDK secrets
+*.jks
+*.keystore
+keystore.properties
+local.properties
+**/local.properties
+
+# Built Android packages
+*.apk
+*.aab
+
+# Gradle / Android / IDE build outputs
+.gradle/
+**/.gradle/
+build/
+**/build/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Legacy standalone game folders (superseded by /games/* modules)
+/Dirty Seven/
+/Minesweeper/
+/Okey Offline Multiplayer/
+/Tavla Offline Multiplayer/

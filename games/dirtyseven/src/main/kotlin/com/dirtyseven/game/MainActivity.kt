@@ -1,0 +1,168 @@
+package com.dirtyseven.game
+
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.i18n.LanguageManager
+import com.dirtyseven.game.bluetooth.BluetoothTransportManager
+import com.dirtyseven.game.ui.AppScreen
+import com.dirtyseven.game.ui.GameSessionViewModel
+import com.dirtyseven.game.ui.screens.GameTableScreen
+import com.dirtyseven.game.ui.screens.HomeScreen
+import com.dirtyseven.game.ui.screens.HostLobbyScreen
+import com.dirtyseven.game.ui.screens.JoinLobbyScreen
+import com.dirtyseven.game.ui.screens.RulesDialog
+import com.dirtyseven.game.ui.theme.DirtySevenTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        LanguageManager.init(this)
+        enableEdgeToEdge()
+        setContent {
+            DirtySevenTheme {
+                DirtySevenApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun DirtySevenApp(
+    sessionViewModel: GameSessionViewModel = viewModel()
+) {
+    val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var hasPermissions by remember {
+        mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        hasPermissions = sessionViewModel.transport.hasAllRequiredPermissions()
+        sessionViewModel.onPermissionsResult()
+    }
+
+    val enableBtLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        sessionViewModel.onPermissionsResult()
+    }
+
+    val discoverableLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        sessionViewModel.onPermissionsResult()
+    }
+
+    LaunchedEffect(state.toastMessage) {
+        val msg = state.toastMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        sessionViewModel.dismissToast()
+    }
+
+    BackHandler(enabled = state.screen != AppScreen.HOME) {
+        sessionViewModel.leaveTableAndReturnHome()
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = innerPadding.calculateBottomPadding() * 0f)
+        ) {
+            when (state.screen) {
+                AppScreen.HOME -> HomeScreen(
+                    state = state,
+                    hasPermissions = hasPermissions,
+                    onPlayerNameChange = sessionViewModel::updatePlayerName,
+                    onRequestPermissions = {
+                        permissionLauncher.launch(
+                            BluetoothTransportManager.requiredPermissions().toTypedArray()
+                        )
+                    },
+                    onEnableBluetooth = {
+                        runCatching {
+                            enableBtLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                        }
+                    },
+                    onHostBluetoothTable = sessionViewModel::openHostLobby,
+                    onJoinBluetoothTable = sessionViewModel::openJoinLobby,
+                    onStartSoloMatch = sessionViewModel::startSoloQuickMatch,
+                    onOpenRules = { sessionViewModel.toggleRulesSheet(true) }
+                )
+
+                AppScreen.HOST_LOBBY -> HostLobbyScreen(
+                    state = state,
+                    onMakeDiscoverable = {
+                        runCatching {
+                            val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                                putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+                            }
+                            discoverableLauncher.launch(intent)
+                        }
+                    },
+                    onStartMatch = sessionViewModel::startHostedMatch,
+                    onCancel = sessionViewModel::leaveTableAndReturnHome
+                )
+
+                AppScreen.JOIN_LOBBY -> JoinLobbyScreen(
+                    state = state,
+                    onRescan = sessionViewModel::rescanNearbyPhones,
+                    onSelectHost = sessionViewModel::connectToHostDevice,
+                    onCancel = sessionViewModel::leaveTableAndReturnHome
+                )
+
+                AppScreen.GAME_TABLE -> {
+                    val view = state.gameView
+                    if (view != null) {
+                        GameTableScreen(
+                            view = view,
+                            role = state.role,
+                            pendingJackCard = state.pendingJackCard,
+                            onCardTap = sessionViewModel::onCardTapped,
+                            onDrawOrPenalty = sessionViewModel::onDrawOrPenaltyTapped,
+                            onPassTurn = sessionViewModel::onPassAfterDrawTapped,
+                            onToggleTek = sessionViewModel::onToggleTekTapped,
+                            onPickSuitForJack = sessionViewModel::onSuitChosenForJack,
+                            onCancelJackDialog = sessionViewModel::cancelJackSuitSelection,
+                            onPlayAgain = sessionViewModel::playAgainRematch,
+                            onShowRules = { sessionViewModel.toggleRulesSheet(true) },
+                            onLeaveTable = sessionViewModel::leaveTableAndReturnHome
+                        )
+                    }
+                }
+            }
+
+            if (state.showRulesSheet) {
+                RulesDialog(onDismiss = { sessionViewModel.toggleRulesSheet(false) })
+            }
+        }
+    }
+}

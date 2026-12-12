@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle shadow under airplane -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M78,53L60,48L60,32C60,29 57.8,26.8 55,26.8C52.2,26.8 50,29 50,32L50,48L32,53C30.6,53.4 29.8,54.6 29.8,56L29.8,60.2L50,56.2L50,69.5L43,74.5L43,78.5L55,75.5L67,78.5L67,74.5L60,69.5L60,56.2L80.2,60.2L80.2,56C80.2,54.6 79.4,53.4 78,53Z" />
+    <!-- Sleek Golden Airplane -->
+    <path
+        android:fillColor="#FFE8B86D"
+        android:pathData="M77,51L59,46L59,30C59,27 56.8,24.8 54,24.8C51.2,24.8 49,27 49,30L49,46L31,51C29.6,51.4 28.8,52.6 28.8,54L28.8,58.2L49,54.2L49,67.5L42,72.5L42,76.5L54,73.5L66,76.5L66,72.5L59,67.5L59,54.2L79.2,58.2L79.2,54C79.2,52.6 78.4,51.4 77,51Z" />
+    <!-- Wing highlight -->
+    <path
+        android:fillColor="#FFF7DC9F"
+        android:pathData="M54,24.8C55.4,24.8 56.5,25.5 57.3,26.5L54,46L54,24.8Z" />
+    <!-- Emerald Bluetooth / Signal dot -->
+    <path
+        android:fillColor="#FF2EC4B6"
+        android:pathData="M54,82m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+</vector>
