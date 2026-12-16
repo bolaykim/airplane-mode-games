@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -35,16 +36,22 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,10 +59,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.window.Dialog
+import com.airplanemodegames.ads.AdConfig
+import com.airplanemodegames.ads.AdManager
+import com.airplanemodegames.ads.AppThemeSkin
+import com.airplanemodegames.ads.RewardStore
+import com.airplanemodegames.ads.TableSkin
 import com.airplanemodegames.i18n.AppLanguage
 import com.airplanemodegames.i18n.LanguageManager
 import com.airplanemodegames.i18n.rememberAppLanguage
@@ -291,6 +305,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LanguageManager.init(this)
+        RewardStore.init(this)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(
@@ -313,8 +328,14 @@ private fun AirplaneModeHubScreen() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentLanguage = rememberAppLanguage()
+    val activeTheme by RewardStore.selectedTheme.collectAsState()
     var isBluetoothOn by remember { mutableStateOf(checkBt(context)) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+
+    val themeBgDeep = Color(activeTheme.bgDeepArgb)
+    val themeBgMid = Color(activeTheme.bgMidArgb)
+    val themeAccent = Color(activeTheme.accentArgb)
+    val themeGlow = Color(activeTheme.glowArgb)
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -329,13 +350,13 @@ private fun AirplaneModeHubScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(BgMid, BgDeep)))
+            .background(Brush.verticalGradient(listOf(themeBgMid, themeBgDeep)))
     ) {
         // Soft ambient glow
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.10f), Color.Transparent),
+                    colors = listOf(themeGlow.copy(alpha = 0.14f), Color.Transparent),
                     center = Offset(size.width * 0.2f, size.height * 0.12f),
                     radius = size.width * 0.7f
                 ),
@@ -344,7 +365,7 @@ private fun AirplaneModeHubScreen() {
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(GoldAccent.copy(alpha = 0.08f), Color.Transparent),
+                    colors = listOf(themeAccent.copy(alpha = 0.11f), Color.Transparent),
                     center = Offset(size.width * 0.85f, size.height * 0.35f),
                     radius = size.width * 0.65f
                 ),
@@ -568,9 +589,21 @@ private fun HubSettingsDialog(
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             modifier = Modifier.fillMaxWidth()
         ) {
+            val context = LocalContext.current
+            val activity = context as? Activity
+            val interstitialReady by AdManager.isInterstitialReady.collectAsState()
+            val rewardedReady by AdManager.isRewardedReady.collectAsState()
+            val unlockedThemes by RewardStore.unlockedThemes.collectAsState()
+            val selectedTheme by RewardStore.selectedTheme.collectAsState()
+            val unlockedSkins by RewardStore.unlockedTableSkins.collectAsState()
+            val selectedSkin by RewardStore.selectedTableSkin.collectAsState()
+            val flightPassExpiresAt by RewardStore.flightPassExpiresAtMillis.collectAsState()
+            var selectedTab by remember { mutableStateOf(0) } // 0 = Language, 1 = Themes & Rewards
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp)
             ) {
                 Row(
@@ -622,115 +655,562 @@ private fun HubSettingsDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = null,
-                        tint = GoldAccent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tr(
-                            en = "Language",
-                            tr = "Dil Seçimi",
-                            de = "Sprache",
-                            fr = "Langue",
-                            es = "Idioma",
-                            zh = "语言选择"
-                        ),
-                        color = IvoryWhite,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                // Segmented 2-tab pill: Language | Rewards & Themes
+                Surface(
+                    shape = CircleShape,
+                    color = BgDeep.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(modifier = Modifier.padding(4.dp)) {
+                        listOf(
+                            0 to tr("Language", "Dil", "Sprache", "Langue", "Idioma", "语言"),
+                            1 to tr("Themes & Pass", "Temalar & Pas", "Themes & Pass", "Thèmes & Pass", "Temas y Pase", "主题与免广告")
+                        ).forEach { (idx, label) ->
+                            val active = selectedTab == idx
+                            Surface(
+                                onClick = { selectedTab = idx },
+                                shape = CircleShape,
+                                color = if (active) GoldAccent else Color.Transparent,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (active) BgDeep else SlateMuted,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
-                Text(
-                    text = tr(
-                        en = "Applies across the landing page and every hosted game",
-                        tr = "Ana ekran ve tüm oyunların dilini değiştirir",
-                        de = "Gilt für die Startseite und alle enthaltenen Spiele",
-                        fr = "S'applique à l'accueil et à tous les jeux inclus",
-                        es = "Se aplica a la página principal y a todos los juegos",
-                        zh = "同时更改主界面与所有内置游戏的显示语言"
-                    ),
-                    color = SlateMuted,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 3.dp, bottom = 12.dp)
-                )
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppLanguage.entries.forEach { lang ->
-                        val selected = lang == currentLanguage
-                        Surface(
-                            onClick = { onSelectLanguage(lang) },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (selected) {
-                                GoldAccent.copy(alpha = 0.16f)
-                            } else {
-                                BgDeep.copy(alpha = 0.55f)
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) GoldAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.08f)
+                if (selectedTab == 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Language,
+                            contentDescription = null,
+                            tint = GoldAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tr(
+                                en = "Language",
+                                tr = "Dil Seçimi",
+                                de = "Sprache",
+                                fr = "Langue",
+                                es = "Idioma",
+                                zh = "语言选择"
                             ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            color = IvoryWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        text = tr(
+                            en = "Applies across the landing page and every hosted game",
+                            tr = "Ana ekran ve tüm oyunların dilini değiştirir",
+                            de = "Gilt für die Startseite und alle enthaltenen Spiele",
+                            fr = "S'applique à l'accueil et à tous les jeux inclus",
+                            es = "Se aplica a la página principal y a todos los juegos",
+                            zh = "同时更改主界面与所有内置游戏的显示语言"
+                        ),
+                        color = SlateMuted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 3.dp, bottom = 12.dp)
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppLanguage.entries.forEach { lang ->
+                            val selected = lang == currentLanguage
+                            Surface(
+                                onClick = { onSelectLanguage(lang) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (selected) {
+                                    GoldAccent.copy(alpha = 0.16f)
+                                } else {
+                                    BgDeep.copy(alpha = 0.55f)
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) GoldAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.08f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = if (selected) GoldAccent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.07f)
-                                    ) {
-                                        Text(
-                                            text = lang.badge,
-                                            color = if (selected) GoldAccent else SlateMuted,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = lang.nativeName,
-                                            color = IvoryWhite,
-                                            fontSize = 14.5.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                                        )
-                                        if (lang.nativeName != lang.englishName) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = if (selected) GoldAccent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.07f)
+                                        ) {
                                             Text(
-                                                text = lang.englishName,
-                                                color = SlateMuted,
-                                                fontSize = 11.sp
+                                                text = lang.badge,
+                                                color = if (selected) GoldAccent else SlateMuted,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = lang.nativeName,
+                                                color = IvoryWhite,
+                                                fontSize = 14.5.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                            )
+                                            if (lang.nativeName != lang.englishName) {
+                                                Text(
+                                                    text = lang.englishName,
+                                                    color = SlateMuted,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (selected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(GoldAccent),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = BgDeep,
+                                                modifier = Modifier.size(15.dp)
                                             )
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                } else {
+                    val offlineToast = tr(
+                        en = "Connect to the internet to watch a rewarded ad",
+                        tr = "Ödüllü reklam izlemek için internete bağlanın",
+                        de = "Verbinde dich mit dem Internet, um eine Belohnungsanzeige zu sehen",
+                        fr = "Connectez-vous à Internet pour regarder une pub récompensée",
+                        es = "Conéctate a internet para ver un anuncio con recompensa",
+                        zh = "请连接网络以观看激励广告"
+                    )
+                    val watchAdLabel = tr("Watch Ad", "Reklam İzle", "Anzeige", "Voir Pub", "Ver Anuncio", "看广告解锁")
 
-                                if (selected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape)
-                                            .background(GoldAccent),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Check,
-                                            contentDescription = null,
-                                            tint = BgDeep,
-                                            modifier = Modifier.size(15.dp)
+                    // 1. 24-Hour Ad-Free Flight Pass
+                    val passActive = flightPassExpiresAt > System.currentTimeMillis()
+                    val remMins = RewardStore.remainingFlightPassMinutes()
+                    val remHours = remMins / 60
+                    val remModMins = remMins % 60
+                    Surface(
+                        onClick = {
+                            if (!passActive && activity != null) {
+                                AdManager.showRewardedAd(
+                                    activity = activity,
+                                    onRewardEarned = { _, _ ->
+                                        RewardStore.activateFlightPass24h(context)
+                                        Toast.makeText(
+                                            context,
+                                            trText(
+                                                "24h Ad-Free Flight Pass activated!",
+                                                "24 Saatlik Reklamsız Uçuş Pası aktif!",
+                                                "24-Std.-Werbefrei-Pass aktiviert!",
+                                                "Pass Vol sans pub 24h activé !",
+                                                "¡Pase de Vuelo sin anuncios 24h activado!",
+                                                "24小时免广告飞行通行证已激活！"
+                                            ),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    onUnavailable = {
+                                        Toast.makeText(context, offlineToast, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (passActive) TealBt.copy(alpha = 0.16f) else GoldAccent.copy(alpha = 0.12f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (passActive) TealBt.copy(alpha = 0.6f) else GoldAccent.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WorkspacePremium,
+                                    contentDescription = null,
+                                    tint = if (passActive) TealBt else GoldAccent,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = tr(
+                                            "24h Ad-Free Flight Pass",
+                                            "24s Reklamsız Uçuş Pası",
+                                            "24h Werbefrei-Flugpass",
+                                            "Pass Vol 24h Sans Pub",
+                                            "Pase de Vuelo 24h Sin Anuncios",
+                                            "24小时免广告飞行通行证"
+                                        ),
+                                        color = IvoryWhite,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (passActive) {
+                                            tr(
+                                                "Active • ${remHours}h ${remModMins}m left",
+                                                "Aktif • ${remHours}s ${remModMins}dk kaldı",
+                                                "Aktiv • noch ${remHours}h ${remModMins}m",
+                                                "Actif • ${remHours}h ${remModMins}m restantes",
+                                                "Activo • quedan ${remHours}h ${remModMins}m",
+                                                "生效中 • 剩余 ${remHours}小时${remModMins}分"
+                                            )
+                                        } else {
+                                            tr(
+                                                "Skip between-match ads for 24h",
+                                                "24 saat boyunca maç arası reklam yok",
+                                                "24h keine Werbung zwischen Spielen",
+                                                "Sans pub entre les parties pendant 24h",
+                                                "Sin anuncios entre partidas por 24h",
+                                                "24小时内免除局间插屏广告"
+                                            )
+                                        },
+                                        color = if (passActive) TealBt else SlateMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = if (passActive) TealBt else GoldAccent
+                            ) {
+                                Text(
+                                    text = if (passActive) "✓" else watchAdLabel,
+                                    color = BgDeep,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 2. Hub Background Themes
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Palette, null, tint = GoldAccent, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tr("Hub Theme", "Ana Ekran Teması", "Hub-Design", "Thème d'accueil", "Tema Principal", "主界面主题"),
+                            color = IvoryWhite,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        AppThemeSkin.entries.forEach { theme ->
+                            val unlocked = theme in unlockedThemes
+                            val active = theme == selectedTheme
+                            val themeName = when (theme) {
+                                AppThemeSkin.MIDNIGHT_COCKPIT -> tr("Midnight Cockpit", "Gece Kokpiti", "Mitternachts-Cockpit", "Cockpit Minuit", "Cabina Medianoche", "午夜驾驶舱")
+                                AppThemeSkin.SUNSET_WINDOW -> tr("Sunset Window", "Gün Batımı", "Sonnenuntergang", "Coucher de Soleil", "Atardecer", "日落舷窗")
+                                AppThemeSkin.EMERALD_CASINO -> tr("Emerald Velvet", "Zümrüt Kadife", "Smaragd-Samt", "Velours Émeraude", "Terciopelo Esmeralda", "翡翠丝绒")
+                                AppThemeSkin.AURORA_BOREALIS -> tr("Aurora Borealis", "Kuzey Işıkları", "Polarlicht", "Aurore Boréale", "Aurora Boreal", "极光幻境")
+                                AppThemeSkin.WARM_WALNUT -> tr("Warm Walnut", "Sıcak Ceviz", "Warmer Nussbaum", "Noyer Chaleureux", "Nogal Cálido", "温润胡桃木")
+                            }
+                            Surface(
+                                onClick = {
+                                    if (unlocked) {
+                                        RewardStore.selectTheme(context, theme)
+                                    } else if (activity != null) {
+                                        AdManager.showRewardedAd(
+                                            activity = activity,
+                                            onRewardEarned = { _, _ ->
+                                                RewardStore.unlockAndSelectTheme(context, theme)
+                                            },
+                                            onUnavailable = {
+                                                Toast.makeText(context, offlineToast, Toast.LENGTH_SHORT).show()
+                                            }
                                         )
                                     }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (active) Color(theme.accentArgb).copy(alpha = 0.16f) else BgDeep.copy(alpha = 0.55f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (active) Color(theme.accentArgb).copy(alpha = 0.7f) else Color.White.copy(alpha = 0.08f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    Brush.linearGradient(
+                                                        listOf(Color(theme.bgMidArgb), Color(theme.accentArgb))
+                                                    )
+                                                )
+                                        )
+                                        Text(
+                                            text = themeName,
+                                            color = IvoryWhite,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    }
+                                    if (active) {
+                                        Icon(Icons.Rounded.Check, null, tint = Color(theme.accentArgb), modifier = Modifier.size(18.dp))
+                                    } else if (!unlocked) {
+                                        Surface(shape = CircleShape, color = GoldAccent.copy(alpha = 0.18f)) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(Icons.Rounded.Lock, null, tint = GoldAccent, modifier = Modifier.size(11.dp))
+                                                Text(watchAdLabel, color = GoldAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 3. Card Back & Deck Skins (Dirty Seven & Okey)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Style, null, tint = GoldAccent, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tr("Card & Tile Skin", "Kart & Taş Deseni", "Karten- & Stein-Skin", "Style Cartes & Tuiles", "Estilo de Cartas y Fichas", "牌背与棋牌皮肤"),
+                            color = IvoryWhite,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        TableSkin.entries.forEach { skin ->
+                            val unlocked = skin in unlockedSkins
+                            val active = skin == selectedSkin
+                            val skinName = when (skin) {
+                                TableSkin.ROYAL_COBALT -> tr("Royal Cobalt", "Kraliyet Kobalt", "Königs-Kobalt", "Cobalt Royal", "Cobalto Real", "皇家钴蓝")
+                                TableSkin.CRIMSON_VELVET -> tr("Crimson Velvet", "Yakut Kadife", "Karmesin-Samt", "Velours Cramoisi", "Terciopelo Carmesí", "绯红丝绒")
+                                TableSkin.OBSIDIAN_GOLD -> tr("Obsidian Gold", "Obsidyen Altın", "Obsidian-Gold", "Obsidienne Or", "Obsidiana Oro", "黑曜流金")
+                                TableSkin.EMERALD_ROYAL -> tr("Emerald Royal", "Zümrüt Kraliyet", "Smaragd-Royal", "Émeraude Royale", "Esmeralda Real", "皇家翡翠")
+                            }
+                            Surface(
+                                onClick = {
+                                    if (unlocked) {
+                                        RewardStore.selectTableSkin(context, skin)
+                                    } else if (activity != null) {
+                                        AdManager.showRewardedAd(
+                                            activity = activity,
+                                            onRewardEarned = { _, _ ->
+                                                RewardStore.unlockAndSelectTableSkin(context, skin)
+                                            },
+                                            onUnavailable = {
+                                                Toast.makeText(context, offlineToast, Toast.LENGTH_SHORT).show()
+                                            }
+                                        )
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (active) Color(skin.gradientStartArgb).copy(alpha = 0.22f) else BgDeep.copy(alpha = 0.55f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (active) Color(skin.trimArgb).copy(alpha = 0.7f) else Color.White.copy(alpha = 0.08f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 20.dp, height = 28.dp)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        listOf(Color(skin.gradientStartArgb), Color(skin.gradientEndArgb))
+                                                    )
+                                                )
+                                        )
+                                        Text(
+                                            text = skinName,
+                                            color = IvoryWhite,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    }
+                                    if (active) {
+                                        Icon(Icons.Rounded.Check, null, tint = GoldAccent, modifier = Modifier.size(18.dp))
+                                    } else if (!unlocked) {
+                                        Surface(shape = CircleShape, color = GoldAccent.copy(alpha = 0.18f)) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(Icons.Rounded.Lock, null, tint = GoldAccent, modifier = Modifier.size(11.dp))
+                                                Text(watchAdLabel, color = GoldAccent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (AdConfig.IS_USING_TEST_IDS) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = BgDeep.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "AdMob Test Lab (Test IDs)",
+                                color = GoldAccent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (activity != null && interstitialReady) {
+                                            AdManager.showInterstitialNow(activity) {
+                                                Toast.makeText(context, "Interstitial closed", Toast.LENGTH_SHORT).show()
+                                            }
+                                        } else {
+                                            AdManager.preloadInterstitial(context)
+                                            Toast.makeText(
+                                                context,
+                                                "Loading test interstitial (needs internet)…",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (interstitialReady) TealBt.copy(alpha = 0.7f) else SlateMuted.copy(alpha = 0.4f)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = if (interstitialReady) "Interstitial ✓" else "Interstitial …",
+                                        color = if (interstitialReady) TealBt else SlateMuted,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        if (activity != null && rewardedReady) {
+                                            AdManager.showRewardedAd(
+                                                activity = activity,
+                                                onRewardEarned = { amount, type ->
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Reward earned: +$amount $type",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                },
+                                                onUnavailable = {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Rewarded ad unavailable offline",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            )
+                                        } else {
+                                            AdManager.preloadRewarded(context)
+                                            Toast.makeText(
+                                                context,
+                                                "Loading test rewarded ad (needs internet)…",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (rewardedReady) GoldAccent.copy(alpha = 0.7f) else SlateMuted.copy(alpha = 0.4f)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = if (rewardedReady) "Rewarded ✓" else "Rewarded …",
+                                        color = if (rewardedReady) GoldAccent else SlateMuted,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }

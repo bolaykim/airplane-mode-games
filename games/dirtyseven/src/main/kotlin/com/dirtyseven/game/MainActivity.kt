@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.dirtyseven.game.bluetooth.BluetoothTransportManager
 import com.dirtyseven.game.ui.AppScreen
@@ -54,6 +56,7 @@ fun DirtySevenApp(
 ) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val activity = LocalContext.current as? android.app.Activity
 
     var hasPermissions by remember {
         mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
@@ -152,7 +155,11 @@ fun DirtySevenApp(
                             onToggleTek = sessionViewModel::onToggleTekTapped,
                             onPickSuitForJack = sessionViewModel::onSuitChosenForJack,
                             onCancelJackDialog = sessionViewModel::cancelJackSuitSelection,
-                            onPlayAgain = sessionViewModel::playAgainRematch,
+                            onPlayAgain = {
+                                AdManager.onMatchCompleted(activity) {
+                                    sessionViewModel.playAgainRematch()
+                                }
+                            },
                             onShowRules = { sessionViewModel.toggleRulesSheet(true) },
                             onLeaveTable = sessionViewModel::leaveTableAndReturnHome
                         )

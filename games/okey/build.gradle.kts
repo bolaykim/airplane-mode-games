@@ -31,6 +31,7 @@ kotlin {
 
 dependencies {
     implementation(project(":i18n"))
+    implementation(project(":ads"))
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     androidTestImplementation(composeBom)

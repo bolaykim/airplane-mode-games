@@ -28,6 +28,7 @@ data class GameState(
     val revealedCount: Int = 0,
     val elapsedSeconds: Int = 0,
     val flagMode: Boolean = false,
+    val secondChanceUsed: Boolean = false,
 ) {
     val remainingMines: Int get() = config.mines - flagsPlaced
 }
@@ -114,6 +115,37 @@ object MinesweeperEngine {
             state = preparedState,
             mutableBoard = mutableBoard,
             totalRevealed = totalRevealed,
+        )
+    }
+
+    /**
+     * Rewarded "Second Chance": defuses & flags the exploded mine(s), hides other unflagged
+     * mines again, and resumes play once per board.
+     */
+    fun reviveFromLoss(state: GameState): GameState {
+        if (state.status != GameStatus.LOST || state.secondChanceUsed) return state
+        val revivedBoard = state.board.map { rowCells ->
+            rowCells.map { cell ->
+                when {
+                    cell.isExploded -> cell.copy(
+                        isRevealed = false,
+                        isExploded = false,
+                        isFlagged = true,
+                    )
+                    cell.isMine && !cell.isFlagged -> cell.copy(
+                        isRevealed = false,
+                        isExploded = false,
+                    )
+                    else -> cell
+                }
+            }
+        }
+        val flagCount = revivedBoard.sumOf { row -> row.count { it.isFlagged } }
+        return state.copy(
+            board = revivedBoard,
+            status = GameStatus.PLAYING,
+            flagsPlaced = flagCount,
+            secondChanceUsed = true,
         )
     }
 

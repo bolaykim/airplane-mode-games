@@ -1,5 +1,6 @@
 package com.sudoku.game.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,6 +37,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,11 +47,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.tr
 import com.sudoku.game.model.SoloSudokuCell
 import com.sudoku.game.model.SoloSudokuState
@@ -73,6 +78,7 @@ fun SoloSudokuScreen(
     onErase: () -> Unit,
     onUndo: () -> Unit,
     onHint: () -> Unit,
+    onAddRewardedHints: () -> Unit = {},
     onSelectDifficulty: (SudokuDifficulty) -> Unit,
     onOpenRules: () -> Unit,
     onBack: () -> Unit
@@ -265,19 +271,38 @@ fun SoloSudokuScreen(
                         active = state.notesMode,
                         onClick = onToggleNotes
                     )
+                    val context = LocalContext.current
+                    val rewardedReady by AdManager.isRewardedReady.collectAsState()
+                    val canWatchForHints = state.hintsRemaining == 0 && rewardedReady
                     SoloToolButton(
                         icon = Icons.Rounded.Lightbulb,
-                        label = tr(
-                            "Hint (${state.hintsRemaining})",
-                            "İpucu (${state.hintsRemaining})",
-                            "Tipp (${state.hintsRemaining})",
-                            "Indice (${state.hintsRemaining})",
-                            "Pista (${state.hintsRemaining})",
-                            "提示 (${state.hintsRemaining})"
-                        ),
-                        enabled = state.hintsRemaining > 0,
-                        active = false,
-                        onClick = onHint
+                        label = if (canWatchForHints) {
+                            tr("+3 (Ad)", "+3 (Reklam)", "+3 (Ad)", "+3 (Pub)", "+3 (Ad)", "+3 (广告)")
+                        } else {
+                            tr(
+                                "Hint (${state.hintsRemaining})",
+                                "İpucu (${state.hintsRemaining})",
+                                "Tipp (${state.hintsRemaining})",
+                                "Indice (${state.hintsRemaining})",
+                                "Pista (${state.hintsRemaining})",
+                                "提示 (${state.hintsRemaining})"
+                            )
+                        },
+                        enabled = state.hintsRemaining > 0 || canWatchForHints,
+                        active = canWatchForHints,
+                        onClick = {
+                            if (state.hintsRemaining > 0) {
+                                onHint()
+                            } else if (canWatchForHints) {
+                                val act = context as? Activity
+                                if (act != null) {
+                                    AdManager.showRewardedAd(
+                                        activity = act,
+                                        onRewardEarned = { _, _ -> onAddRewardedHints() }
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
 

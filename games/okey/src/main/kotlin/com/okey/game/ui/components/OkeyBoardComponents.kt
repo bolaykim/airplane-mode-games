@@ -27,6 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.airplanemodegames.ads.RewardStore
+import com.airplanemodegames.ads.TableSkin
 import com.airplanemodegames.i18n.tr
 import com.okey.game.model.OkeyTile
 import com.okey.game.model.OpponentSummary
@@ -162,6 +166,8 @@ fun OkeyTileBackView(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val skin by RewardStore.selectedTableSkin.collectAsState()
+    val isCustomSkin = skin != TableSkin.ROYAL_COBALT
     val shape = RoundedCornerShape(10.dp)
     Surface(
         modifier = modifier
@@ -172,21 +178,25 @@ fun OkeyTileBackView(
         color = Color.Transparent,
         border = BorderStroke(
             if (canDraw) 2.dp else 1.dp,
-            if (canDraw) Color(0xFF34D399) else Color(0xFFD6CBB5)
+            if (canDraw) Color(0xFF34D399) else if (isCustomSkin) Color(skin.trimArgb).copy(alpha = 0.7f) else Color(0xFFD6CBB5)
         )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xFFFFFDF8), Color(0xFFE6DCC4)))
+                    if (isCustomSkin) {
+                        Brush.verticalGradient(listOf(Color(skin.gradientStartArgb), Color(skin.gradientEndArgb)))
+                    } else {
+                        Brush.verticalGradient(listOf(Color(0xFFFFFDF8), Color(0xFFE6DCC4)))
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "$count",
-                    color = Color(0xFF1E293B),
+                    color = if (isCustomSkin) Color(0xFFF8FAFC) else Color(0xFF1E293B),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -196,7 +206,11 @@ fun OkeyTileBackView(
                     } else {
                         tr("DECK", "DESTE", "STAPEL", "TAS", "MAZO", "牌堆")
                     },
-                    color = if (canDraw) Color(0xFF059669) else Color(0xFF64748B),
+                    color = if (canDraw) {
+                        if (isCustomSkin) Color(0xFF6EE7B7) else Color(0xFF059669)
+                    } else {
+                        if (isCustomSkin) Color(skin.trimArgb).copy(alpha = 0.85f) else Color(0xFF64748B)
+                    },
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.5.sp,

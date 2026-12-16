@@ -25,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.battleship.game.bluetooth.BluetoothTransportManager
 import com.battleship.game.ui.BattleshipSessionViewModel
@@ -64,6 +66,7 @@ fun BattleshipApp(
 ) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val activity = LocalContext.current as? android.app.Activity
 
     var hasPermissions by remember {
         mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
@@ -165,7 +168,11 @@ fun BattleshipApp(
                             onLockFleet = sessionViewModel::lockInFleet,
                             onRadarShotTap = sessionViewModel::onEnemyRadarTapped,
                             onRevealCurtain = sessionViewModel::revealPassAndPlayCurtain,
-                            onRematch = sessionViewModel::playAgainRematch,
+                            onRematch = {
+                                AdManager.onMatchCompleted(activity) {
+                                    sessionViewModel.playAgainRematch()
+                                }
+                            },
                             onOpenRules = { sessionViewModel.toggleRulesSheet(true) },
                             onLeaveMatch = sessionViewModel::leaveToHome
                         )

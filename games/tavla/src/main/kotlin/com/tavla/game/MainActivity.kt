@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.tavla.game.bluetooth.BluetoothTransportManager
 import com.tavla.game.ui.AppScreen
@@ -54,6 +56,7 @@ fun TavlaApp(
 ) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val activity = LocalContext.current as? android.app.Activity
 
     var hasPermissions by remember {
         mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
@@ -155,7 +158,11 @@ fun TavlaApp(
                             onUndoStep = sessionViewModel::onUndoStepTapped,
                             onPassBlockedTurn = sessionViewModel::onPassBlockedTurnTapped,
                             onStartNextRound = sessionViewModel::startNextRound,
-                            onPlayAgainNewMatch = sessionViewModel::playAgainNewMatch,
+                            onPlayAgainNewMatch = {
+                                AdManager.onMatchCompleted(activity) {
+                                    sessionViewModel.playAgainNewMatch()
+                                }
+                            },
                             onShowRules = { sessionViewModel.toggleRulesSheet(true) },
                             onLeaveBoard = sessionViewModel::leaveBoardAndReturnHome
                         )

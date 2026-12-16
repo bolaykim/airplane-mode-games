@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.airplanemodegames.ads.RewardStore
 import com.airplanemodegames.i18n.tr
 import com.dirtyseven.game.model.Card
 import com.dirtyseven.game.model.Rank
@@ -179,6 +181,10 @@ fun PlayingCardBack(
     highlightBorder: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val skin by RewardStore.selectedTableSkin.collectAsState()
+    val skinStart = Color(skin.gradientStartArgb)
+    val skinEnd = Color(skin.gradientEndArgb)
+    val skinTrim = Color(skin.trimArgb)
     val shape = RoundedCornerShape(13.dp)
     Surface(
         modifier = modifier
@@ -190,19 +196,19 @@ fun PlayingCardBack(
         shadowElevation = if (highlightBorder) 10.dp else 5.dp,
         border = BorderStroke(
             width = if (highlightBorder) 2.dp else 1.5.dp,
-            color = if (highlightBorder) PlayableGlow else Color.White.copy(alpha = 0.75f)
+            color = if (highlightBorder) PlayableGlow else skinTrim.copy(alpha = 0.78f)
         )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.linearGradient(listOf(Color(0xFF0284C7), Color(0xFF1E3A8A)))),
+                .background(Brush.linearGradient(listOf(skinStart, skinEnd))),
             contentAlignment = Alignment.Center
         ) {
             // Crisp geometric diamond back ornament
             Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.25f),
+                    color = skinTrim.copy(alpha = 0.30f),
                     topLeft = Offset.Zero,
                     size = Size(this.size.width, this.size.height),
                     cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
@@ -217,7 +223,7 @@ fun PlayingCardBack(
                     lineTo(cx - 11.dp.toPx(), cy)
                     close()
                 }
-                drawPath(diamond, color = Color.White.copy(alpha = 0.16f))
+                drawPath(diamond, color = skinTrim.copy(alpha = 0.18f))
             }
 
             if (badgeText != null) {
@@ -240,14 +246,15 @@ fun PlayingCardBack(
 
 @Composable
 fun MiniOpponentCardStack(cardCount: Int) {
+    val skin by RewardStore.selectedTableSkin.collectAsState()
     val visibleBacks = cardCount.coerceIn(1, 4)
     Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
         repeat(visibleBacks) {
             Surface(
                 modifier = Modifier.size(width = 14.dp, height = 20.dp),
                 shape = RoundedCornerShape(4.dp),
-                color = Color(0xFF0284C7),
-                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.7f))
+                color = Color(skin.gradientStartArgb),
+                border = BorderStroke(0.8.dp, Color(skin.trimArgb).copy(alpha = 0.75f))
             ) {}
         }
     }

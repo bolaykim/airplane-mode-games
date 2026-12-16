@@ -51,6 +51,15 @@ class MinesweeperViewModel : ViewModel() {
         }
     }
 
+    fun useSecondChance() {
+        val current = _uiState.value
+        if (current.status != GameStatus.LOST || current.secondChanceUsed) return
+        _uiState.update { state -> MinesweeperEngine.reviveFromLoss(state) }
+        if (_uiState.value.status == GameStatus.PLAYING) {
+            startTimer()
+        }
+    }
+
     fun selectPreset(preset: DifficultyPreset) {
         if (preset == DifficultyPreset.CUSTOM) return
         stopTimer()

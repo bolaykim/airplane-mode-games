@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.okey.game.bluetooth.BluetoothTransportManager
 import com.okey.game.ui.AppScreen
@@ -143,7 +144,11 @@ class MainActivity : ComponentActivity() {
                                     onClaimGosterge = viewModel::onClaimGosterge,
                                     onAutoArrange = viewModel::onAutoArrange,
                                     onRevealPassAndPlay = viewModel::revealPassAndPlaySeat,
-                                    onNextRoundOrMatch = viewModel::startNextRoundOrMatch,
+                                    onNextRoundOrMatch = {
+                                        AdManager.onMatchCompleted(this@MainActivity) {
+                                            viewModel.startNextRoundOrMatch()
+                                        }
+                                    },
                                     onReturnToLobby = viewModel::returnToLobbyFromMatch,
                                     onOpenRules = { viewModel.toggleRulesSheet(true) }
                                 )

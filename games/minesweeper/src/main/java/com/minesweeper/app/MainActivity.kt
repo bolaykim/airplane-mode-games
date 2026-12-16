@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.minesweeper.app.bluetooth.BluetoothTransportManager
 import com.minesweeper.app.duel.MineHunterSessionViewModel
@@ -55,6 +57,7 @@ fun MinesweeperApp(
 ) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val activity = LocalContext.current as? android.app.Activity
 
     var hasPermissions by remember {
         mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
@@ -155,7 +158,11 @@ fun MinesweeperApp(
                             view = view,
                             role = state.role,
                             onCellTap = sessionViewModel::onDuelCellTapped,
-                            onRematch = sessionViewModel::playAgainDuelRematch,
+                            onRematch = {
+                                AdManager.onMatchCompleted(activity) {
+                                    sessionViewModel.playAgainDuelRematch()
+                                }
+                            },
                             onOpenRules = { sessionViewModel.toggleRulesSheet(true) },
                             onLeaveDuel = sessionViewModel::leaveToHome
                         )

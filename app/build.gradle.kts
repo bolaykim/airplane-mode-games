@@ -20,8 +20,8 @@ android {
         applicationId = "com.airplanemodegames_v1"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     signingConfigs {
@@ -36,7 +36,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        }
         release {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-1286851843699262~8854488620"
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
@@ -71,6 +75,7 @@ kotlin {
 
 dependencies {
     implementation(project(":i18n"))
+    implementation(project(":ads"))
     implementation(project(":games:okey"))
     implementation(project(":games:tavla"))
     implementation(project(":games:dirtyseven"))

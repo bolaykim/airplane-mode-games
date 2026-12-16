@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 rootProject.name = "Airplane Mode Games"
 include(":app")
 include(":i18n")
+include(":ads")
 include(":games:okey")
 include(":games:tavla")
 include(":games:dirtyseven")

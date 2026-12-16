@@ -25,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.LanguageManager
 import com.sudoku.game.bluetooth.BluetoothTransportManager
 import com.sudoku.game.ui.SudokuScreenRoute
@@ -65,6 +67,7 @@ fun SudokuApp(
 ) {
     val state by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val activity = LocalContext.current as? android.app.Activity
 
     var hasPermissions by remember {
         mutableStateOf(sessionViewModel.transport.hasAllRequiredPermissions())
@@ -142,6 +145,7 @@ fun SudokuApp(
                             onErase = sessionViewModel::onSoloErase,
                             onUndo = sessionViewModel::onSoloUndo,
                             onHint = sessionViewModel::onSoloHint,
+                            onAddRewardedHints = { sessionViewModel.addSoloHints(3) },
                             onSelectDifficulty = sessionViewModel::startSoloMatch,
                             onOpenRules = { sessionViewModel.toggleRulesSheet(true) },
                             onBack = sessionViewModel::leaveToHome
@@ -181,7 +185,11 @@ fun SudokuApp(
                             selectedCol = state.duelSelectedCol,
                             onSelectCell = sessionViewModel::onDuelCellSelect,
                             onDigitTap = sessionViewModel::onDuelDigitInput,
-                            onRematch = sessionViewModel::playAgainDuelRematch,
+                            onRematch = {
+                                AdManager.onMatchCompleted(activity) {
+                                    sessionViewModel.playAgainDuelRematch()
+                                }
+                            },
                             onOpenRules = { sessionViewModel.toggleRulesSheet(true) },
                             onLeaveDuel = sessionViewModel::leaveToHome
                         )

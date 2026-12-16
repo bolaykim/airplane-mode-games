@@ -59,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airplanemodegames.ads.AdManager
 import com.airplanemodegames.i18n.tr
 import com.minesweeper.app.game.Cell
 import com.minesweeper.app.game.DifficultyPreset
@@ -221,11 +223,29 @@ fun MinesweeperScreen(
                 },
             )
 
+            val rewardedReady by AdManager.isRewardedReady.collectAsState()
             AnimatedVisibility(visible = state.status == GameStatus.WON || state.status == GameStatus.LOST) {
                 GameOutcomeBanner(
                     status = state.status,
                     elapsedSeconds = state.elapsedSeconds,
-                    onPlayAgain = { viewModel.restartGame() },
+                    canRevive = state.status == GameStatus.LOST && !state.secondChanceUsed && rewardedReady,
+                    onRevive = {
+                        val act = context as? Activity
+                        if (act != null) {
+                            AdManager.showRewardedAd(
+                                activity = act,
+                                onRewardEarned = { _, _ ->
+                                    transientMood = null
+                                    viewModel.useSecondChance()
+                                }
+                            )
+                        }
+                    },
+                    onPlayAgain = {
+                        AdManager.onMatchCompleted(context as? Activity) {
+                            viewModel.restartGame()
+                        }
+                    },
                 )
             }
 
@@ -422,6 +442,8 @@ private fun HudCounter(
 private fun GameOutcomeBanner(
     status: GameStatus,
     elapsedSeconds: Int,
+    canRevive: Boolean = false,
+    onRevive: () -> Unit = {},
     onPlayAgain: () -> Unit,
 ) {
     val boardColors = LocalBoardColors.current
@@ -500,15 +522,34 @@ private fun GameOutcomeBanner(
                 }
             }
 
-            Button(
-                onClick = onPlayAgain,
-                shape = RoundedCornerShape(50),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    tr("Play Again", "Tekrar Oyna", "Nochmal spielen", "Rejouer", "Jugar de nuevo", "再来一局"),
-                    fontWeight = FontWeight.SemiBold
-                )
+                if (canRevive) {
+                    Button(
+                        onClick = onRevive,
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            tr("Revive (Ad)", "Devam (Reklam)", "Weiter (Ad)", "Continuer (Pub)", "Seguir (Ad)", "复活 (广告)"),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                Button(
+                    onClick = onPlayAgain,
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        tr("Play Again", "Tekrar Oyna", "Nochmal spielen", "Rejouer", "Jugar de nuevo", "再来一局"),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                    )
+                }
             }
         }
     }

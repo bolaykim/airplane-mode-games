@@ -196,6 +196,13 @@ class SudokuSessionViewModel(application: Application) : AndroidViewModel(applic
         if (next.isCompleted) soloTimerJob?.cancel()
     }
 
+    fun addSoloHints(extra: Int = 3) {
+        _core.update { state ->
+            val solo = state.soloState ?: return@update state
+            state.copy(soloState = solo.copy(hintsRemaining = solo.hintsRemaining + extra))
+        }
+    }
+
     private fun startSoloTimer() {
         soloTimerJob?.cancel()
         soloTimerJob = viewModelScope.launch {
